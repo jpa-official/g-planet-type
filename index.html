@@ -179,9 +179,13 @@ const GFONT={"cap":700,"glyphs":{"A":{"w":500.0,"e":[3,7,11,19],"f":"11111111111
 for(const ch in HASKOY.glyphs){if(LETTERS[ch])LETTERS[ch].c=Object.assign({FONT:[0,[]]},LETTERS[ch].c);}
 for(const ch in GFONT.glyphs){if(LETTERS[ch])LETTERS[ch].c=Object.assign({FONT:[0,[]]},LETTERS[ch].c);}
 const isGFont=ch=>!!GFONT.glyphs[ch];
-function fontGlyph(ch,wght){
+/* Vowel dots (the round ㆍ contours, all off-curve) scale around their centre by `dot`; I keeps its top dot, which sets the letter's width.
+   A dot that would cross the baseline or cap line is shifted back inside. */
+function fontGlyph(ch,wght,dot=1){
  const V=GFONT.glyphs[ch];
- if(V){const k=100/GFONT.cap,contours=[];let s0=0;V.e.forEach(e=>{const c=[];for(let j=s0;j<=e;j++)c.push({x:V.c[2*j]*k,y:100-V.c[2*j+1]*k,on:V.f[j]==="1"});contours.push(c);s0=e+1;});return{contours,adv:V.w*k};}
+ if(V){const k=100/GFONT.cap,contours=[];let s0=0;V.e.forEach(e=>{let c=[];for(let j=s0;j<=e;j++)c.push({x:V.c[2*j]*k,y:100-V.c[2*j+1]*k,on:V.f[j]==="1"});
+  if(dot!==1&&ch!=="I"&&c.every(p=>!p.on)){const cx=c.reduce((a,p)=>a+p.x,0)/c.length,cy=c.reduce((a,p)=>a+p.y,0)/c.length,r=Math.max(...c.map(p=>Math.hypot(p.x-cx,p.y-cy)))*Math.cos(Math.PI/8)*dot;const ny=clamp(cy,r,100-r);c=c.map(p=>({x:cx+(p.x-cx)*dot,y:ny+(p.y-cy)*dot,on:false}));}
+  contours.push(c);s0=e+1;});return{contours,adv:V.w*k};}
  const G=HASKOY.glyphs[ch];if(!G)return null;
  const M=HASKOY.masters;wght=clamp(wght,M[0],M[M.length-1]);let i=0;while(i<M.length-2&&wght>M[i+1])i++;const t=(wght-M[i])/(M[i+1]-M[i]);
  const a=G.c[i],b=G.c[i+1],k=100/HASKOY.cap,xs=[],ys=[];
@@ -296,7 +300,7 @@ function fragment(pts,closed,w,f,explode,rnd){
 /* build one letter → svg inner + metrics */
 function tBuild(ch,st,idx,ctx){
  let [adv,base]=tEntry(ch,st);const mode=st.mode,over=mode==="OVERSIZED",w=st.weight*(over?1.25:1);
- const fg=tKey(ch,st)==="FONT"?fontGlyph(ch,st.fw||ctx.fw||700):null;if(fg)adv=fg.adv;
+ const fg=tKey(ch,st)==="FONT"?fontGlyph(ch,st.fw||ctx.fw||700,ctx.dot??1):null;if(fg)adv=fg.adv;
  const rnd=seeded(7919*(idx+1)+ch.charCodeAt(0));
  const curve=clamp(st.curve+(mode==="CURVED"?.35:0),-1,1);
  const items=[];
@@ -397,7 +401,7 @@ function tRows(Sx,ctx){
 let tLast={maxW:1,totalH:1};
 function tCompose(Sx,Wd,Ht,opt={}){
  const word=Sx.word,TH=tTheme(word),ink=TH.ink,paper=TH.paper,sid=opt.sid||"m";
- const rows=tRows(Sx,{ink,paper,sid,fw:word.fw});
+ const rows=tRows(Sx,{ink,paper,sid,fw:word.fw,dot:word.dot});
  const tr=word.tracking,gapY=word.lineGap;let maxW=0;
  rows.forEach(row=>{let x=0,prev=null,end=0;
   row.forEach((it,j)=>{
@@ -454,7 +458,7 @@ function themeGrid(val){
 const FW=[[100,"Thin"],[200,"X-Light"],[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"X-Bold"]];
 
 /* ---------- state ---------- */
-const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,theme:"A"});
+const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A"});
 function tFresh(text="G-PLANET"){return{v:3,text,letters:[...text].map(c=>c==="\n"?null:tDef(c)),word:tWordDef(),versions:[]};}
 function tNormalize(s){
  if(!s||typeof s.text!=="string"||!Array.isArray(s.letters)||s.letters.length!==s.text.length||typeof s.word!=="object")return null;
@@ -507,6 +511,7 @@ function tWordPanel(){
  +slider("w.size","Font size (all)",.15,5,.01,w.size,f2)
  +slider("w.tracking","Letter spacing (all)",-80,160,1,w.tracking)
   +slider("w.lineGap","Line spacing (all)",-60,200,1,w.lineGap)
+  +slider("w.dot","Vowel dot size",.5,1.6,.01,w.dot,f2)
  +slider("w.vy","Top offset",-400,400,1,w.vy)
  +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants)",cols:4})
  +toggles("w.align",[["left","Left"],["center","Center"],["right","Right"]],w.align,{label:"Align",cols:3})
