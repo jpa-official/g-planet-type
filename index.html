@@ -402,19 +402,33 @@ let tLast={maxW:1,totalH:1};
 function tCompose(Sx,Wd,Ht,opt={}){
  const word=Sx.word,TH=tTheme(word),ink=TH.ink,paper=TH.paper,sid=opt.sid||"m";
  const rows=tRows(Sx,{ink,paper,sid,fw:word.fw,dot:word.dot});
- const tr=word.tracking,gapY=word.lineGap;let maxW=0;
- rows.forEach(row=>{let x=0,prev=null,end=0;
-  row.forEach((it,j)=>{
-   const b=it.b,kern=it.st.kern||0;it.ns=1;it.ny=0;it.nested=false;
-   if(j>0)x-=(it.st.overlap||0)*b.adv*.5;
-   it.x=x;end=Math.max(end,x+b.adv);x+=b.adv+tr+kern;prev=it;
-  });
-  row.w=end;maxW=Math.max(maxW,row.w);});
- const totalH=rows.length*100+(rows.length-1)*gapY;tLast={maxW:Math.max(1,maxW),totalH};
- const al={left:0,center:.5,right:1}[word.align]??.5;
+ const tr=word.tracking,gapY=word.lineGap,al={left:0,center:.5,right:1}[word.align]??.5;let maxW=0,totalH=0;
+ if(word.dir==="vertical"){
+  /* vertical: letters stack top to bottom, each text row becomes a column (left to right), letters centred in their column;
+     Letter spacing = vertical gap, Line spacing = gap between columns, Align = top / middle / bottom */
+  let cx=0;
+  rows.forEach(row=>{let y=0,end=0,cw=0;
+   row.forEach(it=>{if(!it.b.space)cw=Math.max(cw,it.b.adv);});if(!cw)cw=40;
+   row.forEach((it,j)=>{const b=it.b,kern=it.st.kern||0,h=b.space?40:100;it.ns=1;it.ny=0;it.nested=false;
+    if(j>0)y-=(it.st.overlap||0)*h*.5;
+    it.y=y;it.x=cx+(cw-b.adv)/2;end=Math.max(end,y+h);y+=h+tr+kern;});
+   row.h=end;cx+=cw+gapY;totalH=Math.max(totalH,end);});
+  maxW=Math.max(1,cx-gapY);totalH=Math.max(1,totalH);
+  rows.forEach(row=>{const dy=(totalH-row.h)*al;row.forEach(it=>{it.y+=dy;});});
+ }else{
+  rows.forEach(row=>{let x=0,end=0;
+   row.forEach((it,j)=>{
+    const b=it.b,kern=it.st.kern||0;it.ns=1;it.ny=0;it.nested=false;
+    if(j>0)x-=(it.st.overlap||0)*b.adv*.5;
+    it.x=x;end=Math.max(end,x+b.adv);x+=b.adv+tr+kern;
+   });
+   row.w=end;maxW=Math.max(maxW,row.w);});
+  totalH=rows.length*100+(rows.length-1)*gapY;
+  rows.forEach((row,r)=>{const ry=r*(100+gapY),rx=(maxW-row.w)*al;row.forEach(it=>{it.x+=rx;it.y=ry;});});
+ }
+ tLast={maxW:Math.max(1,maxW),totalH};
  let size=word.size;if(opt.fit)size=clamp(Math.min((Wd*.8)/Math.max(1,maxW),(Ht*.6)/totalH),.1,6);
  const ox=Wd/2-maxW*size/2,oy=Ht/2-totalH*size/2+(opt.fit?0:word.vy);
- rows.forEach((row,r)=>{const ry=r*(100+gapY),rx=(maxW-row.w)*al;row.forEach(it=>{it.x+=rx;it.y=ry;});});
  let g="";
  rows.forEach(row=>row.forEach(it=>{
   if(it.b.space)return;const st=it.st,b=it.b;
@@ -458,7 +472,7 @@ function themeGrid(val){
 const FW=[[100,"Thin"],[200,"X-Light"],[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"X-Bold"]];
 
 /* ---------- state ---------- */
-const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A"});
+const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A",dir:"horizontal"});
 function tFresh(text="G-PLANET"){return{v:3,text,letters:[...text].map(c=>c==="\n"?null:tDef(c)),word:tWordDef(),versions:[]};}
 function tNormalize(s){
  if(!s||typeof s.text!=="string"||!Array.isArray(s.letters)||s.letters.length!==s.text.length||typeof s.word!=="object")return null;
@@ -514,7 +528,8 @@ function tWordPanel(){
   +slider("w.dot","Vowel dot size",.5,1.6,.01,w.dot,f2)
  +slider("w.vy","Top offset",-400,400,1,w.vy)
  +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants)",cols:4})
- +toggles("w.align",[["left","Left"],["center","Center"],["right","Right"]],w.align,{label:"Align",cols:3})
+ +toggles("w.dir",[["horizontal","Horizontal"],["vertical","Vertical"]],w.dir,{label:"Direction",cols:2})
+ +toggles("w.align",w.dir==="vertical"?[["left","Top"],["center","Middle"],["right","Bottom"]]:[["left","Left"],["center","Center"],["right","Right"]],w.align,{label:"Align",cols:3})
  +themeGrid(tTheme(w).id)
  +`<button class="wide" data-c="w.fit" data-v="1">Fit to canvas</button><button class="wide" data-c="w.resetLetters" data-v="1">Reset per-letter overrides</button>`
  +`<div class="block"><div class="h2row"><h2>Versions</h2></div>${vers}<button class="wide" data-c="v.save" data-v="1">Save version</button>${tState.versions.length>1?`<button class="wide" data-c="v.compare" data-v="1" ${tCmp.size===2?"":"disabled"}>Compare ${tCmp.size}/2</button>`:""}</div>`;
@@ -602,6 +617,7 @@ function bind(){
   const ch=tState.text[tSel],st=tState.letters[tSel];
   if(k==="sel"){tSel=+v;tEl=0;}
   else if(k==="w.align")tState.word.align=v;
+  else if(k==="w.dir"){if(v!==tState.word.dir){tState.word.dir=v;tNeedFit=true;}}
   else if(k==="w.fw")tState.word.fw=+v;
   else if(k==="w.theme"){if(themeOk(THEMES.find(t=>t.id===v)))tState.word.theme=v;}
   else if(k==="w.fit"){const r=svg.getBoundingClientRect();tFitSize(r.width,r.height);}
