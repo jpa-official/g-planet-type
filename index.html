@@ -433,13 +433,14 @@ function tCompose(Sx,Wd,Ht,opt={}){
   /* Box 700×700: every character (space too) gets a square cell as tall as the cap height (100 = 700 units).
      Box gaps in 700 units: boxGap = horizontal gap between boxes side by side (default 100), boxGapY = vertical gap between boxes above / below (default 0).
      Horizontal mode: X = between letters, Y = between rows. Vertical mode: X = between columns, Y = between stacked letters.
-     Letters sit centred in their cell; a letter wider than the cell (W) is narrowed to fit, height stays 700.
+     boxSize = letter height inside the 700 box (700 units, default 700). Letters sit centred in their cell (both ways);
+     a letter wider than the cell (W) is narrowed to fit, height stays boxSize.
      Letter / line spacing, kern and overlap do not apply. Vertical: cells stack top to bottom, rows become columns. */
-  const C=100,gx=(word.boxGap??100)/7,gy=(word.boxGapY??0)/7,vert=word.dir==="vertical",n=Math.max(1,...rows.map(r=>r.length)),
+  const C=100,ks=Math.min(700,Math.max(50,word.boxSize??700))/700,gx=(word.boxGap??100)/7,gy=(word.boxGapY??0)/7,vert=word.dir==="vertical",n=Math.max(1,...rows.map(r=>r.length)),
    gIn=vert?gy:gx,gOut=vert?gx:gy,span=(k,g)=>k*C+Math.max(0,k-1)*g;
   rows.forEach((row,r)=>{const off=(span(n,gIn)-span(row.length,gIn))*al;
-   row.forEach((it,j)=>{const b=it.b,cx=vert?r*(C+gx):off+j*(C+gx),cy=vert?off+j*(C+gy):r*(C+gy);it.ns=1;it.ny=0;it.nested=false;
-    it.sx=b.adv>C?C/b.adv:1;it.x=cx+(C-b.adv*it.sx)/2;it.y=cy;cells.push([cx,cy]);});});
+   row.forEach((it,j)=>{const b=it.b,cx=vert?r*(C+gx):off+j*(C+gx),cy=vert?off+j*(C+gy):r*(C+gy);it.ns=ks;it.ny=0;it.nested=false;
+    it.sx=b.adv*ks>C?C/(b.adv*ks):1;it.x=cx+(C-b.adv*ks*it.sx)/2;it.y=cy+(C-100*ks)/2;cells.push([cx,cy]);});});
   maxW=vert?span(rows.length,gOut):span(n,gIn);totalH=vert?span(n,gIn):span(rows.length,gOut);
  }else if(word.dir==="vertical"){
   /* vertical: letters stack top to bottom, each text row becomes a column (left to right), letters centred in their column;
@@ -511,7 +512,7 @@ const FW=[[300,"Light"],[400,"Regular"],[500,"Medium"],[700,"Bold"],[900,"Black"
 const fwSnap=v=>v==null?v:FW.reduce((a,b)=>Math.abs(b[0]-v)<Math.abs(a[0]-v)?b:a)[0];
 
 /* ---------- state ---------- */
-const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A",dir:"horizontal",box:false,boxLines:true,boxGap:100,boxGapY:0});
+const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A",dir:"horizontal",box:false,boxLines:true,boxGap:100,boxGapY:0,boxSize:700});
 function tFresh(text="G-PLANET"){return{v:4,text,letters:[...text].map(c=>c==="\n"?null:tDef(c)),word:tWordDef(),versions:[]};}
 function tNormalize(s){
  if(!s||typeof s.text!=="string"||!Array.isArray(s.letters)||s.letters.length!==s.text.length||typeof s.word!=="object")return null;
@@ -570,7 +571,7 @@ function tWordPanel(){
  +slider("w.vy","Top offset",-400,400,1,w.vy)
  +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants · numbers)",cols:3})
  +toggles("w.box",[["false","Proportional"],["true","Box 700×700"]],String(!!w.box),{label:"Layout",cols:2})
- +(w.box?slider("w.boxGap","Box gap · horizontal (px at 700)",0,300,1,w.boxGap)+slider("w.boxGapY","Box gap · vertical (px at 700)",0,300,1,w.boxGapY)+onoff("w.boxLines",w.boxLines,"Box lines"):"")
+ +(w.box?slider("w.boxGap","Box gap · horizontal (px at 700)",0,300,1,w.boxGap)+slider("w.boxGapY","Box gap · vertical (px at 700)",0,300,1,w.boxGapY)+slider("w.boxSize","Letter size in box (px at 700)",100,700,1,w.boxSize)+onoff("w.boxLines",w.boxLines,"Box lines"):"")
  +toggles("w.dir",[["horizontal","Horizontal"],["vertical","Vertical"]],w.dir,{label:"Direction",cols:2})
  +toggles("w.align",w.dir==="vertical"?[["left","Top"],["center","Middle"],["right","Bottom"]]:[["left","Left"],["center","Center"],["right","Right"]],w.align,{label:"Align",cols:3})
  +themeGrid(tTheme(w).id)
