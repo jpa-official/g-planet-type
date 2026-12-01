@@ -28,6 +28,11 @@ button:disabled{opacity:.3;cursor:default}
 .scroll{flex:1;overflow-y:auto;padding:20px}
 h2{margin:0;font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--m70)}
 .top h2{margin-bottom:4px}
+.icons{display:flex;gap:6px;margin-top:8px;align-items:center}
+.icons .lab{font-size:11px;color:var(--m55);margin-right:4px}
+.icons button{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 6px;border:1px solid var(--l20);border-radius:4px;background:#fff;font-size:12px;cursor:pointer}
+.icons button:hover{border-color:var(--m70)}
+.icons svg{width:16px;height:22px;display:block}
 .sub{margin:0 0 12px;font-size:12px;color:var(--m55)}
 textarea{width:100%;resize:vertical;min-height:96px;border:1px solid var(--l20);border-radius:4px;background:#fff;padding:8px;font:14px/1.45 var(--mono)}
 .h2row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
@@ -82,7 +87,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   <div class="hint">Click a letter to edit it on its own. Drag to move it, arrow keys to nudge, Esc to deselect.</div>
  </main>
  <aside class="panel">
-  <div class="top"><h2>Text</h2><p class="sub">Type to generate. Enter = new row.</p><textarea id="tText" rows="4" spellcheck="false" aria-label="Text"></textarea></div>
+  <div class="top"><h2>Text</h2><p class="sub">Type to generate. Enter = new row.</p><textarea id="tText" rows="4" spellcheck="false" aria-label="Text"></textarea><div class="icons" id="tIcons"></div></div>
   <div class="scroll" id="tPanel"></div>
  </aside>
 </div>
@@ -177,6 +182,9 @@ const HASKOY={"cap":700,"masters":[100,200,300,400,500,600,700,800],"glyphs":{"B
 /* Vowels A E I O U W Y: G-FONT outlines drawn in Illustrator (G-FONT-01…07.svg), cap 700, fixed weight. */
 const GFONT={"cap":700,"glyphs":{"A":{"w":500.0,"e":[3,7,11,19],"f":"11111111111100000000","c":[0.0,570.0,500.0,570.0,500.0,700.0,0.0,700.0,370.0,0.0,500.0,0.0,500.0,500.0,370.0,500.0,0.0,0.0,130.0,0.0,130.0,500.0,0.0,500.0,315.0,276.92,276.92,315.0,223.08,315.0,185.0,276.92,185.0,223.08,223.08,185.0,276.92,185.0,315.0,223.08]},"E":{"w":450.0,"e":[3,7,15,19],"f":"11111111000000001111","c":[0.67,200.0,130.62,200.0,130.62,499.99,0.67,499.99,0.0,0.01,449.99,0.01,449.99,129.99,0.0,129.99,302.01,387.11,263.93,425.19,210.09,425.19,172.01,387.11,172.01,333.27,210.09,295.19,263.93,295.19,302.01,333.27,0.0,570.0,450.0,570.0,450.0,700.0,0.0,700.0]},"I":{"w":130.0,"e":[3,11],"f":"111100000000","c":[0.03,0.01,129.98,0.01,129.98,499.99,0.03,499.99,130.0,661.92,91.92,700.0,38.08,700.0,0.0,661.92,0.0,608.08,38.08,570.0,91.92,570.0,130.0,608.08]},"O":{"w":530.0,"e":[3,7,11,15],"f":"1111111111111111","c":[0.03,200.03,129.98,200.03,129.98,500.02,0.03,500.02,400.03,200.03,529.98,200.03,529.98,500.02,400.03,500.02,65.0,570.0,465.0,570.0,465.0,700.0,65.0,700.0,65.0,0.0,465.0,0.0,465.0,130.0,65.0,130.0]},"U":{"w":530.0,"e":[3,7,11],"f":"111111111111","c":[0.03,200.04,129.98,200.04,129.98,699.99,0.03,699.99,400.03,200.04,529.98,200.04,529.98,699.99,400.03,699.99,65.0,0.0,465.0,0.0,465.0,130.0,65.0,130.0]},"W":{"w":830.0,"e":[3,7,15,19,27],"f":"1111111100000000111100000000","c":[352.99,150.02,482.9,150.02,482.9,700.0,352.99,700.0,142.44,133.21,267.92,166.85,125.48,698.07,0.01,664.42,358.03,70.71,328.74,100.0,287.32,100.0,258.03,70.71,258.03,29.29,287.32,0.0,328.74,0.0,358.03,29.29,687.57,133.18,830.01,664.4,704.53,698.04,562.09,166.83,577.94,70.71,548.65,100.0,507.23,100.0,477.94,70.71,477.94,29.29,507.23,0.0,548.65,0.0,577.94,29.29]},"Y":{"w":460.0,"e":[3,7,11,19],"f":"11111111111100000000","c":[165.03,0.01,294.98,0.01,294.98,200.0,165.03,200.0,0.03,300.02,129.98,300.02,129.98,700.0,0.03,700.0,330.03,300.02,459.98,300.02,459.98,700.0,330.03,700.0,280.0,295.37,250.71,324.66,209.29,324.66,180.0,295.37,180.0,253.95,209.29,224.66,250.71,224.66,280.0,253.95]}}};
 for(const ch in HASKOY.glyphs){if(LETTERS[ch])LETTERS[ch].c=Object.assign({FONT:[0,[]]},LETTERS[ch].c);}
+/* Icons: restroom figures (man ♂, woman ♀) traced from the reference image — bar, ring head, body, two legs; cap 700, fixed weight. */
+const ICONS={"♂":{"w":252.12,"e":[3,11,19,27,31,35],"f":"111100000000000000001111111111111111","c":[28.18,655.51,223.94,655.51,223.94,700.0,28.18,700.0,197.25,587.11,155.55,628.81,96.57,628.81,54.87,587.11,54.87,528.14,96.57,486.44,155.55,486.44,197.25,528.14,158.69,544.11,139.57,525.0,112.54,525.0,93.43,544.11,93.43,571.14,112.54,590.25,139.57,590.25,158.69,571.14,0.0,238.77,48.94,238.77,48.94,404.87,203.18,404.87,203.18,238.77,252.12,238.77,252.12,450.85,0.0,450.85,41.53,0.0,90.47,0.0,90.47,198.73,41.53,198.73,161.65,0.0,210.59,0.0,210.59,198.73,161.65,198.73]},"♀":{"w":286.23,"e":[3,11,19,23,26,30,34],"f":"11110000000000000000111111111111111","c":[45.97,655.51,241.74,655.51,241.74,700.0,45.97,700.0,214.3,587.11,172.6,628.81,113.63,628.81,71.93,587.11,71.93,528.14,113.63,486.44,172.6,486.44,214.3,528.14,175.74,544.11,156.63,525.0,129.6,525.0,110.49,544.11,110.49,571.14,129.6,590.25,156.63,590.25,175.74,571.14,0.0,231.36,286.23,231.36,166.1,455.3,120.13,455.3,143.11,395.97,209.11,275.85,77.12,275.85,57.84,0.0,108.26,0.0,108.26,198.73,57.84,198.73,179.45,0.0,229.87,0.0,229.87,198.73,179.45,198.73]}},ICON_NAMES={"♂":"Man","♀":"Woman"};
+for(const ch in ICONS){GFONT.glyphs[ch]=ICONS[ch];LETTERS[ch]={c:{}};}
 for(const ch in GFONT.glyphs){if(LETTERS[ch])LETTERS[ch].c=Object.assign({FONT:[0,[]]},LETTERS[ch].c);}
 const isGFont=ch=>!!GFONT.glyphs[ch];
 /* Vowel dots (the round ㆍ contours, all off-curve) scale around their centre by `dot`; I keeps its top dot, which sets the letter's width.
@@ -184,7 +192,7 @@ const isGFont=ch=>!!GFONT.glyphs[ch];
 function fontGlyph(ch,wght,dot=1){
  const V=GFONT.glyphs[ch];
  if(V){const k=100/GFONT.cap,contours=[];let s0=0;V.e.forEach(e=>{let c=[];for(let j=s0;j<=e;j++)c.push({x:V.c[2*j]*k,y:100-V.c[2*j+1]*k,on:V.f[j]==="1"});
-  if(dot!==1&&ch!=="I"&&c.every(p=>!p.on)){const cx=c.reduce((a,p)=>a+p.x,0)/c.length,cy=c.reduce((a,p)=>a+p.y,0)/c.length,r=Math.max(...c.map(p=>Math.hypot(p.x-cx,p.y-cy)))*Math.cos(Math.PI/8)*dot;const ny=clamp(cy,r,100-r);c=c.map(p=>({x:cx+(p.x-cx)*dot,y:ny+(p.y-cy)*dot,on:false}));}
+  if(dot!==1&&"AEOUWY".includes(ch)&&c.every(p=>!p.on)){const cx=c.reduce((a,p)=>a+p.x,0)/c.length,cy=c.reduce((a,p)=>a+p.y,0)/c.length,r=Math.max(...c.map(p=>Math.hypot(p.x-cx,p.y-cy)))*Math.cos(Math.PI/8)*dot;const ny=clamp(cy,r,100-r);c=c.map(p=>({x:cx+(p.x-cx)*dot,y:ny+(p.y-cy)*dot,on:false}));}
   contours.push(c);s0=e+1;});return{contours,adv:V.w*k};}
  const G=HASKOY.glyphs[ch];if(!G)return null;
  const M=HASKOY.masters;wght=clamp(wght,M[0],M[M.length-1]);let i=0;while(i<M.length-2&&wght>M[i+1])i++;const t=(wght-M[i])/(M[i+1]-M[i]);
@@ -203,7 +211,7 @@ const BORROW={"ㆁ":[S(50,20,80)],"ㅿ":[P([[24,76],[50,24],[76,76]],"ㅿ")],"�
 const EXTRA={"ㆍ":()=>D(50,50,10),"ㅡ":()=>B(50,20,80),"ㅣ":()=>S(50,20,80),"ㅇ":()=>R(50,50,24,24),"ㅁ":()=>Q(50,50,24,24),"ㅅ":()=>P([[22,80],[50,22],[78,80]],"ㅅ"),"ㄱ":()=>P([[22,24],[78,24],[78,80]],"ㄱ"),"ㄴ":()=>P([[22,20],[22,78],[78,78]],"ㄴ")};
 const MODES=["GEOMETRIC","CURVED","FRAGMENTED","MODULAR","GESTURAL","OVERSIZED","HYBRID"];
 const AMODES=["INSERT","OVERLAP","REPLACE","SPLIT","BORROW","OUTSIDE"];
-const tGroup=ch=>"AEIOUWY".includes(ch)?"VOWEL":/[A-Z]/.test(ch)?"CONSONANT":"SYMBOL";
+const tGroup=ch=>ICON_NAMES[ch]?"ICON":"AEIOUWY".includes(ch)?"VOWEL":/[A-Z]/.test(ch)?"CONSONANT":"SYMBOL";
 function tKeys(ch,fam){const ks=Object.keys((LETTERS[ch]||FALLBACK).c);return ch==="V"?ks.filter(k=>k==="FONT"||k==="ㅅ"):ks;}
 function tDef(ch){
  const fam=ch==="V"?"C":null;
@@ -540,9 +548,9 @@ function tLetterPanel(){
  const base=tEntry(ch,st)[1],cur=els[tEl],tw=cur?(cur.base?(st.tweaks["b"+tEl]||{dx:0,dy:0,s:1,r:0,hide:false}):st.extra[tEl-base.length]):null;
  const hasRing=base.some(p=>p.t==="ring")||st.extra.some(e=>e.g==="ㅇ"||e.g==="ㅁ")||st.accent.g==="ㆁ"||st.accent.g==="ㆆ";
  const roundT=["CURVED","GESTURAL","MODULAR"].includes(st.mode),A=st.accent;
- let h=`<div class="h2row"><div><h2>Letter</h2><p class="sub">'${esc(ch)}' · ${grp.toLowerCase()} · ${pad2(pos)}/${pad2(order.length)}</p></div><button class="tg" data-c="nav" data-v="desel">Deselect</button></div>`
+ let h=`<div class="h2row"><div><h2>Letter</h2><p class="sub">'${esc(ICON_NAMES[ch]||ch)}' · ${grp.toLowerCase()} · ${pad2(pos)}/${pad2(order.length)}</p></div><button class="tg" data-c="nav" data-v="desel">Deselect</button></div>`
  +toggles("nav",[["prev","Prev"],["next","Next"],["left","Move ←"],["right","Move →"]],null,{cols:4})
- +(keys.length>1?toggles("l.prim",keys.map(k=>[k,k==="FONT"?(isGFont(ch)?"G-Font":"Haskoy"):k]),key,{label:"Construction",cols:Math.min(4,keys.length),glyph:!isFont&&key!=="FONT"}):"");
+ +(keys.length>1?toggles("l.prim",keys.map(k=>[k,k==="FONT"?(ICON_NAMES[ch]?"Icon":isGFont(ch)?"G-Font":"Haskoy"):k]),key,{label:"Construction",cols:Math.min(4,keys.length),glyph:!isFont&&key!=="FONT"}):"");
  if(isFont){
   if(!isGFont(ch))h+=toggles("l.fw",[["","Global"],...FW],st.fw??"",{label:"Font weight",cols:3});
  }else{
@@ -603,6 +611,10 @@ function tCompareVersions(){
 /* ---------- events ---------- */
 function bind(){
  const Pn=$("tPanel"),svg=$("tSvg"),ta=$("tText");
+ /* icon buttons: insert the icon at the text cursor */
+ const ib=$("tIcons");
+ ib.innerHTML=`<span class="lab">Icons</span>`+Object.keys(ICONS).map(ch=>{const g=fontGlyph(ch,700);return`<button type="button" data-ins="${ch}" aria-label="Insert ${ICON_NAMES[ch]} icon"><svg viewBox="0 0 ${N1(g.adv)} 100" aria-hidden="true"><path d="${g.contours.map(c=>ttD(ttExpand(c))).join("")}" fill="currentColor"/></svg>${ICON_NAMES[ch]}</button>`;}).join("");
+ ib.addEventListener("click",e=>{const b=e.target.closest("[data-ins]");if(!b)return;const a=ta.selectionStart??ta.value.length,z=ta.selectionEnd??a;ta.value=ta.value.slice(0,a)+b.dataset.ins+ta.value.slice(z);ta.setSelectionRange(a+1,a+1);ta.dispatchEvent(new Event("input"));ta.focus();});
  ta.addEventListener("input",()=>{const pos=ta.selectionStart;tSetText(ta.value);if(ta.value!==tState.text){ta.value=tState.text;ta.setSelectionRange(pos,pos);}tRender();tHist.push();autosave();clearTimeout(ta._t);ta._t=setTimeout(()=>{if(tSel<0)tRenderPanel();},300);});
  Pn.addEventListener("input",e=>{
   const el=e.target,k=el.dataset.k;if(!k)return;const v=+el.value,[ns,prop]=k.split(".");
