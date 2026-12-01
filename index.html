@@ -410,8 +410,18 @@ let tLast={maxW:1,totalH:1};
 function tCompose(Sx,Wd,Ht,opt={}){
  const word=Sx.word,TH=tTheme(word),ink=TH.ink,paper=TH.paper,sid=opt.sid||"m";
  const rows=tRows(Sx,{ink,paper,sid,fw:word.fw,dot:word.dot});
- const tr=word.tracking,gapY=word.lineGap,al={left:0,center:.5,right:1}[word.align]??.5;let maxW=0,totalH=0;
- if(word.dir==="vertical"){
+ const tr=word.tracking,gapY=word.lineGap,al={left:0,center:.5,right:1}[word.align]??.5;let maxW=0,totalH=0;const cells=[];
+ rows.forEach(row=>row.forEach(it=>{it.sx=1;}));
+ if(word.box){
+  /* Box 700×700: every character (space too) gets a square cell as tall as the cap height (100 = 700 units); cells touch.
+     Letters sit centred in their cell; a letter wider than the cell (W) is narrowed to fit, height stays 700.
+     Letter / line spacing, kern and overlap do not apply. Vertical: cells stack top to bottom, rows become columns. */
+  const C=100,vert=word.dir==="vertical",n=Math.max(1,...rows.map(r=>r.length));
+  rows.forEach((row,r)=>{const off=(n-row.length)*C*al;
+   row.forEach((it,j)=>{const b=it.b,cx=vert?r*C:off+j*C,cy=vert?off+j*C:r*C;it.ns=1;it.ny=0;it.nested=false;
+    it.sx=b.adv>C?C/b.adv:1;it.x=cx+(C-b.adv*it.sx)/2;it.y=cy;cells.push([cx,cy]);});});
+  maxW=vert?rows.length*C:n*C;totalH=vert?n*C:rows.length*C;
+ }else if(word.dir==="vertical"){
   /* vertical: letters stack top to bottom, each text row becomes a column (left to right), letters centred in their column;
      Letter spacing = vertical gap, Line spacing = gap between columns, Align = top / middle / bottom */
   let cx=0;
@@ -440,7 +450,7 @@ function tCompose(Sx,Wd,Ht,opt={}){
  let g="";
  rows.forEach(row=>row.forEach(it=>{
   if(it.b.space)return;const st=it.st,b=it.b;
-  const tf=`translate(${N1(it.x+(st.dx||0))} ${N1(it.y+(st.dy||0)+it.ny)}) scale(${Math.round(it.ns*1000)/1000}) rotate(${st.rot||0} ${N1(b.cx)} 50) translate(${N1(b.cx)} 50) scale(${b.scale}) translate(${N1(-b.cx)} -50)`;
+  const tf=`translate(${N1(it.x+(st.dx||0))} ${N1(it.y+(st.dy||0)+it.ny)}) scale(${Math.round(it.ns*it.sx*1000)/1000} ${Math.round(it.ns*1000)/1000}) rotate(${st.rot||0} ${N1(b.cx)} 50) translate(${N1(b.cx)} 50) scale(${b.scale}) translate(${N1(-b.cx)} -50)`;
   let inner=b.inner;const bx=b.box;
   if(opt.interactive){
    inner=`<rect x="${N1(bx.x0-4)}" y="${N1(bx.y0-4)}" width="${N1(bx.x1-bx.x0+8)}" height="${N1(bx.y1-bx.y0+8)}" fill="transparent"/>`+inner;
@@ -449,8 +459,8 @@ function tCompose(Sx,Wd,Ht,opt={}){
   g+=`<g data-i="${it.i}" transform="${tf}">${inner}</g>`;
  }));
  const defs=`<defs><pattern id="pH-${sid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${paper}"/><line x1="0" y1="0" x2="0" y2="6" stroke="${ink}" stroke-width="1.4"/></pattern><pattern id="pD-${sid}" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${paper}"/><circle cx="3" cy="3" r="1.15" fill="${ink}"/></pattern></defs>`;
- let info="";
- return `${defs}<rect width="${Wd}" height="${Ht}" fill="${paper}"/><g transform="translate(${N1(ox)} ${N1(oy)}) scale(${size})">${g}</g>${info}`;
+ const lines=word.box&&word.boxLines?`<g fill="none" stroke="${ink}" stroke-opacity=".18" stroke-width="1" vector-effect="non-scaling-stroke">${cells.map(([x,y])=>`<rect x="${x}" y="${y}" width="100" height="100" vector-effect="non-scaling-stroke"/>`).join("")}</g>`:"";
+ return `${defs}<rect width="${Wd}" height="${Ht}" fill="${paper}"/><g transform="translate(${N1(ox)} ${N1(oy)}) scale(${size})">${lines}${g}</g>`;
 }
 
 
@@ -480,7 +490,7 @@ function themeGrid(val){
 const FW=[[100,"Thin"],[200,"X-Light"],[300,"Light"],[400,"Regular"],[500,"Medium"],[600,"Semibold"],[700,"Bold"],[800,"X-Bold"]];
 
 /* ---------- state ---------- */
-const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A",dir:"horizontal"});
+const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A",dir:"horizontal",box:false,boxLines:true});
 function tFresh(text="G-PLANET"){return{v:3,text,letters:[...text].map(c=>c==="\n"?null:tDef(c)),word:tWordDef(),versions:[]};}
 function tNormalize(s){
  if(!s||typeof s.text!=="string"||!Array.isArray(s.letters)||s.letters.length!==s.text.length||typeof s.word!=="object")return null;
@@ -531,11 +541,13 @@ function tWordPanel(){
  const vers=tState.versions.map(v=>`<div class="ver"><span>${esc(v.name)} · ${dateLabel(v.date)}</span><button data-c="v.load" data-v="${v.id}">Load</button><button data-c="v.cmp" data-v="${v.id}" aria-pressed="${tCmp.has(v.id)}">Compare</button><button data-c="v.del" data-v="${v.id}" aria-label="Delete version">✕</button></div>`).join("");
  return `<div class="h2row"><h2>Global</h2></div>`
  +slider("w.size","Font size (all)",.15,5,.01,w.size,f2)
- +slider("w.tracking","Letter spacing (all)",-80,160,1,w.tracking)
-  +slider("w.lineGap","Line spacing (all)",-60,200,1,w.lineGap)
+ +(w.box?"":slider("w.tracking","Letter spacing (all)",-80,160,1,w.tracking)
+  +slider("w.lineGap","Line spacing (all)",-60,200,1,w.lineGap))
   +slider("w.dot","Vowel dot size",.5,1.6,.01,w.dot,f2)
  +slider("w.vy","Top offset",-400,400,1,w.vy)
  +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants)",cols:4})
+ +toggles("w.box",[["false","Proportional"],["true","Box 700×700"]],String(!!w.box),{label:"Layout",cols:2})
+ +(w.box?onoff("w.boxLines",w.boxLines,"Box lines"):"")
  +toggles("w.dir",[["horizontal","Horizontal"],["vertical","Vertical"]],w.dir,{label:"Direction",cols:2})
  +toggles("w.align",w.dir==="vertical"?[["left","Top"],["center","Middle"],["right","Bottom"]]:[["left","Left"],["center","Center"],["right","Right"]],w.align,{label:"Align",cols:3})
  +themeGrid(tTheme(w).id)
@@ -631,6 +643,8 @@ function bind(){
   else if(k==="w.align")tState.word.align=v;
   else if(k==="w.dir"){if(v!==tState.word.dir){tState.word.dir=v;tNeedFit=true;}}
   else if(k==="w.fw")tState.word.fw=+v;
+  else if(k==="w.box"){const on=v==="true";if(on!==!!tState.word.box){tState.word.box=on;tNeedFit=true;}}
+  else if(k==="w.boxLines")tState.word.boxLines=v==="true";
   else if(k==="w.theme"){if(themeOk(THEMES.find(t=>t.id===v)))tState.word.theme=v;}
   else if(k==="w.fit"){const r=svg.getBoundingClientRect();tFitSize(r.width,r.height);}
   else if(k==="w.resetLetters"){if(!confirm("Reset every letter to its default? Text and global settings stay."))return;tState.letters=tState.letters.map((l,i)=>l?tDef(tState.text[i]):null);}
