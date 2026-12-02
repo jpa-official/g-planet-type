@@ -75,6 +75,10 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px}
 .cmp svg{width:100%;height:auto;display:block;border:1px solid var(--l15);border-radius:4px}
 .cmp h3{margin:0 0 8px;font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--m70)}
+/* Right panel: all English text in Swiss 721, solid black (no opacity), default letter spacing */
+.panel{--swiss:"Swiss 721","Swis721 BT","Helvetica Neue",Helvetica,Arial,"Malgun Gothic",sans-serif;font-family:var(--swiss);color:#000}
+.panel *{font-family:var(--swiss);letter-spacing:normal!important}
+.panel h2,.panel .sub,.panel .lab,.panel .lab output,.panel .icons .lab,.panel .tg,.panel .tg[aria-pressed=true],.panel .wide,.panel .ver span,.panel .ver button,.panel textarea{color:#000}
 @media (max-width:900px){
  body{overflow:auto}.app{flex-direction:column;height:auto}.stage{height:70vh;flex:none}.panel{width:auto;border-left:0;border-top:1px solid var(--l15)}.scroll{overflow:visible}.toolbar{flex-wrap:wrap;right:16px}.hint{display:none}
 }
@@ -87,7 +91,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
    <button data-t="png">Export PNG</button><button data-t="svg">Export SVG</button><button data-t="json">Export JSON</button><i></i><button data-t="undo">Undo</button><button data-t="redo">Redo</button><i></i><button data-t="random">Random</button><button data-t="reset">Reset</button>
   </div>
   <svg class="tsvg" id="tSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Letterform composition"></svg>
-  <div class="hint">Click a letter to edit it on its own. Drag to move it, arrow keys to nudge, Esc to deselect.</div>
+  <div class="hint">EN : SATOSHI<br>NUMBER : SWISS 721</div>
  </main>
  <aside class="panel">
   <div class="top"><h2>Text</h2><p class="sub">Type to generate. Enter = new row.</p><textarea id="tText" rows="4" spellcheck="false" aria-label="Text"></textarea><div class="icons" id="tIcons"></div></div>
