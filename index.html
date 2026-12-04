@@ -367,7 +367,7 @@ function fragment(pts,closed,w,f,explode,rnd){
 /* build one letter → svg inner + metrics */
 function tBuild(ch,st,idx,ctx){
  let [adv,base]=tEntry(ch,st);const mode=st.mode,over=mode==="OVERSIZED",w=st.weight*(over?1.25:1);
- const fg=tKey(ch,st)==="FONT"?fontGlyph(ch,st.fw||ctx.fw||700,ctx.dot??1):null;if(fg)adv=fg.adv;
+ const fg=tKey(ch,st)==="FONT"?fontGlyph(ch,st.fw||(isKo(ch)?ctx.koFw:ctx.fw)||700,ctx.dot??1):null;if(fg)adv=fg.adv;
  const rnd=seeded(7919*(idx+1)+ch.charCodeAt(0));
  const curve=clamp(st.curve+(mode==="CURVED"?.35:0),-1,1);
  const items=[];
@@ -468,8 +468,8 @@ function tRows(Sx,ctx){
 let tLast={maxW:1,totalH:1};
 function tCompose(Sx,Wd,Ht,opt={}){
  const word=Sx.word,TH=tTheme(word),ink=TH.ink,paper=TH.paper,sid=opt.sid||"m";
- const rows=tRows(Sx,{ink,paper,sid,fw:word.fw,dot:word.dot});
- const tr=word.tracking,gapY=word.lineGap,al={left:0,center:.5,right:1}[word.align]??.5;let maxW=0,totalH=0;const cells=[];
+ const rows=tRows(Sx,{ink,paper,sid,fw:word.fw,koFw:word.koFw??word.fw,dot:word.dot});
+ const tr=word.tracking,trK=word.koTracking??word.tracking,gapY=word.lineGap,al={left:0,center:.5,right:1}[word.align]??.5;let maxW=0,totalH=0;const cells=[];
  /* enSize / koSize: separate size for English (letters, numbers, symbols, icons) and Korean, multiplied on top of Font size (all) */
  rows.forEach(row=>row.forEach(it=>{it.sx=1;it.sz=isKo(it.ch)?(word.koSize??1):(word.enSize??1);}));
  if(word.box){
@@ -493,7 +493,7 @@ function tCompose(Sx,Wd,Ht,opt={}){
    row.forEach(it=>{if(!it.b.space)cw=Math.max(cw,it.b.adv*it.sz);});if(!cw)cw=40;
    row.forEach((it,j)=>{const b=it.b,kern=it.st.kern||0,h=(b.space?40:100)*it.sz;it.ns=it.sz;it.ny=0;it.nested=false;
     if(j>0)y-=(it.st.overlap||0)*h*.5;
-    it.y=y;it.x=cx+(cw-b.adv*it.sz)/2;end=Math.max(end,y+h);y+=h+tr+kern;});
+    it.y=y;it.x=cx+(cw-b.adv*it.sz)/2;end=Math.max(end,y+h);y+=h+(isKo(it.ch)?trK:tr)+kern;});
    row.h=end;cx+=cw+gapY;totalH=Math.max(totalH,end);});
   maxW=Math.max(1,cx-gapY);totalH=Math.max(1,totalH);
   rows.forEach(row=>{const dy=(totalH-row.h)*al;row.forEach(it=>{it.y+=dy;});});
@@ -502,7 +502,7 @@ function tCompose(Sx,Wd,Ht,opt={}){
    row.forEach((it,j)=>{
     const b=it.b,kern=it.st.kern||0,a=b.adv*it.sz;it.ns=it.sz;it.ny=0;it.nested=false;
     if(j>0)x-=(it.st.overlap||0)*a*.5;
-    it.x=x;end=Math.max(end,x+a);x+=a+tr+kern;
+    it.x=x;end=Math.max(end,x+a);x+=a+(isKo(it.ch)?trK:tr)+kern;
    });
    row.w=end;row.h=100*(Math.max(0,...row.filter(it=>!it.b.space).map(it=>it.sz))||1);maxW=Math.max(maxW,row.w);});
   /* row height = its largest letter; letters of different sizes share the baseline (row bottom) */
@@ -556,7 +556,7 @@ const FW=[[300,"Light"],[400,"Regular"],[500,"Medium"],[700,"Bold"],[900,"Black"
 const fwSnap=v=>v==null?v:FW.reduce((a,b)=>Math.abs(b[0]-v)<Math.abs(a[0]-v)?b:a)[0];
 
 /* ---------- state ---------- */
-const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A",dir:"horizontal",box:false,boxLines:true,boxGap:100,boxGapY:0,boxSize:700,enSize:1,koSize:1});
+const tWordDef=()=>({size:1.1,tracking:10,lineGap:44,align:"center",vy:0,fw:700,dot:1.3,theme:"A",dir:"horizontal",box:false,boxLines:true,boxGap:100,boxGapY:0,boxSize:700,enSize:1,koSize:1,koFw:null,koTracking:null});
 function tFresh(text="G-PLANET"){return{v:4,text,letters:[...text].map(c=>c==="\n"?null:tDef(c)),word:tWordDef(),versions:[]};}
 function tNormalize(s){
  if(!s||typeof s.text!=="string"||!Array.isArray(s.letters)||s.letters.length!==s.text.length||typeof s.word!=="object")return null;
@@ -605,23 +605,28 @@ function tRenderPanel(){
  Pn.scrollTop=y;
 }
 function tWordPanel(){
- const w=tState.word,order=tLetterIdx();
+ const w=tState.word,order=tLetterIdx(),koFw=w.koFw??w.fw,koTr=w.koTracking??w.tracking;
  const vers=tState.versions.map(v=>`<div class="ver"><span>${esc(v.name)} · ${dateLabel(v.date)}</span><button data-c="v.load" data-v="${v.id}">Load</button><button data-c="v.cmp" data-v="${v.id}" aria-pressed="${tCmp.has(v.id)}">Compare</button><button data-c="v.del" data-v="${v.id}" aria-label="Delete version">✕</button></div>`).join("");
- return `<div class="h2row"><h2>Global</h2></div>`
+ /* EN = letters, numbers, &, icons, arrows (G-FONT / Satoshi / Swiss 721). KR = Korean (Pretendard). Each has its own size, weight and letter spacing. */
+ return `<div class="h2row"><h2>EN</h2><p class="sub">Satoshi · Swiss 721 · G-Font · Icons</p></div>`
+ +slider("w.enSize","Font size",.3,2,.01,w.enSize??1,f2)
+ +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants · numbers)",cols:3})
+ +(w.box?"":slider("w.tracking","Letter spacing",-80,160,1,w.tracking))
+ +slider("w.dot","Vowel dot size",.5,1.6,.01,w.dot,f2)
+ +`<div class="block"><div class="h2row"><h2>KR</h2><p class="sub">Pretendard</p></div>`
+ +slider("w.koSize","Font size",.3,2,.01,w.koSize??1,f2)
+ +toggles("w.koFw",FW,koFw,{label:"Font weight",cols:3})
+ +(w.box?"":slider("w.koTracking","Letter spacing",-80,160,1,koTr))
+ +`</div><div class="block"><div class="h2row"><h2>Global</h2></div>`
  +slider("w.size","Font size (all)",.15,5,.01,w.size,f2)
- +slider("w.enSize","Font size · English (letters · numbers · icons)",.3,2,.01,w.enSize??1,f2)
- +slider("w.koSize","Font size · Korean",.3,2,.01,w.koSize??1,f2)
- +(w.box?"":slider("w.tracking","Letter spacing (all)",-80,160,1,w.tracking)
-  +slider("w.lineGap","Line spacing (all)",-60,200,1,w.lineGap))
-  +slider("w.dot","Vowel dot size",.5,1.6,.01,w.dot,f2)
+ +(w.box?"":slider("w.lineGap","Line spacing (all)",-60,200,1,w.lineGap))
  +slider("w.vy","Top offset",-400,400,1,w.vy)
- +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants · numbers · Korean)",cols:3})
  +toggles("w.box",[["false","Proportional"],["true","Box 700×700"]],String(!!w.box),{label:"Layout",cols:2})
  +(w.box?slider("w.boxGap","Box gap · horizontal (px at 700)",0,300,1,w.boxGap)+slider("w.boxGapY","Box gap · vertical (px at 700)",0,300,1,w.boxGapY)+slider("w.boxSize","Letter size in box (px at 700)",100,700,1,w.boxSize)+onoff("w.boxLines",w.boxLines,"Box lines"):"")
  +toggles("w.dir",[["horizontal","Horizontal"],["vertical","Vertical"]],w.dir,{label:"Direction",cols:2})
  +toggles("w.align",w.dir==="vertical"?[["left","Top"],["center","Middle"],["right","Bottom"]]:[["left","Left"],["center","Center"],["right","Right"]],w.align,{label:"Align",cols:3})
  +themeGrid(tTheme(w).id)
- +`<button class="wide" data-c="w.fit" data-v="1">Fit to canvas</button><button class="wide" data-c="w.resetLetters" data-v="1">Reset per-letter overrides</button>`
+ +`<button class="wide" data-c="w.fit" data-v="1">Fit to canvas</button><button class="wide" data-c="w.resetLetters" data-v="1">Reset per-letter overrides</button></div>`
  +`<div class="block"><div class="h2row"><h2>Versions</h2></div>${vers}<button class="wide" data-c="v.save" data-v="1">Save version</button>${tState.versions.length>1?`<button class="wide" data-c="v.compare" data-v="1" ${tCmp.size===2?"":"disabled"}>Compare ${tCmp.size}/2</button>`:""}</div>`;
 }
 function tLetterPanel(){
@@ -713,6 +718,7 @@ function bind(){
   else if(k==="w.align")tState.word.align=v;
   else if(k==="w.dir"){if(v!==tState.word.dir){tState.word.dir=v;tNeedFit=true;}}
   else if(k==="w.fw")tState.word.fw=+v;
+  else if(k==="w.koFw")tState.word.koFw=+v;
   else if(k==="w.box"){const on=v==="true";if(on!==!!tState.word.box){tState.word.box=on;tNeedFit=true;}}
   else if(k==="w.boxLines")tState.word.boxLines=v==="true";
   else if(k==="w.theme"){if(themeOk(THEMES.find(t=>t.id===v)))tState.word.theme=v;}
