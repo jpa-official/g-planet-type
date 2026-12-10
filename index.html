@@ -43,7 +43,8 @@ textarea{width:100%;resize:vertical;min-height:96px;border:1px solid var(--l20);
 .gap{height:12px}
 .ctl{margin-bottom:16px}
 .lab{display:flex;justify-content:space-between;margin-bottom:6px;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--m55)}
-.lab output{color:var(--m70);font-variant-numeric:tabular-nums}
+.lab output{color:var(--m70);font-variant-numeric:tabular-nums;cursor:text;user-select:none}
+.lab output .numedit{width:72px;margin:-3px 0;padding:1px 4px;border:1px solid #000;border-radius:3px;background:#fff;color:#000;font:inherit;text-align:right;text-transform:none;outline:none}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;margin:0;background:transparent;cursor:pointer;--p:50%}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--fg) var(--p),var(--track) var(--p))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--fg);margin-top:-4px;border:0}
@@ -530,7 +531,7 @@ function tCompose(Sx,Wd,Ht,opt={}){
 
 
 /* ---------- panel builders (GAUDI-style) ---------- */
-function slider(k,label,min,max,step,val,fmt){const p=clamp((val-min)/(max-min)*100,0,100);return `<div class="ctl"><div class="lab"><span>${label}</span><output data-o="${k}">${fmt?fmt(val):val}</output></div><input type="range" data-k="${k}" data-min="${min}" data-max="${max}" min="${min}" max="${max}" step="${step}" value="${val}" style="--p:${p}%" aria-label="${esc(label)}"></div>`;}
+function slider(k,label,min,max,step,val,fmt){const p=clamp((val-min)/(max-min)*100,0,100);return `<div class="ctl"><div class="lab"><span>${label}</span><output data-o="${k}" title="Double-click to type a value">${fmt?fmt(val):val}</output></div><input type="range" data-k="${k}" data-min="${min}" data-max="${max}" min="${min}" max="${max}" step="${step}" value="${val}" style="--p:${p}%" aria-label="${esc(label)}"></div>`;}
 function toggles(k,opts,val,o={}){
  const btns=opts.map(x=>{const [v,l]=Array.isArray(x)?x:[x,x];return `<button type="button" class="tg${o.glyph?" glyph":""}" data-c="${k}" data-v="${esc(v)}" aria-pressed="${val!==null&&val!==undefined&&String(v)===String(val)}" ${o.disabled?"disabled":""}>${l}</button>`;}).join("");
  return `<div class="ctl">${o.label?`<div class="lab"><span>${o.label}</span></div>`:""}<div class="grid" style="--n:${o.cols||opts.length}">${btns}</div></div>`;
@@ -710,6 +711,19 @@ function bind(){
   else{const st=tState.letters[tSel];if(!st)return;if(ns==="l")st[prop]=v;if(ns==="e")tElObj(st,tState.text[tSel])[prop]=v;if(ns==="a")st.accent[prop]=v;}
   const o=Pn.querySelector(`[data-o="${k}"]`);if(o)o.textContent=TF[k]?TF[k](v):v;
   tChanged(false);
+ });
+ /* Double-click a slider's number to type a value. Enter or leaving the field applies it (kept inside the slider range, snapped to its step); Esc cancels. */
+ Pn.addEventListener("dblclick",e=>{
+  const o=e.target.closest("output[data-o]");if(!o||o.querySelector("input"))return;
+  const k=o.dataset.o,r=Pn.querySelector(`input[type=range][data-k="${k}"]`);if(!r)return;
+  const old=o.textContent,f=document.createElement("input");
+  f.type="text";f.inputMode="decimal";f.className="numedit";f.value=r.value;f.setAttribute("aria-label",(o.parentNode.querySelector("span")||{}).textContent||k);
+  o.textContent="";o.appendChild(f);f.focus();f.select();
+  let done=false;
+  const end=apply=>{if(done)return;done=true;const n=parseFloat(f.value.replace(",",".").replace(/[^0-9.\-]/g,""));o.textContent=old;
+   if(apply&&isFinite(n)&&String(clamp(n,+r.min,+r.max))!==r.value){r.value=String(clamp(n,+r.min,+r.max));r.dispatchEvent(new Event("input",{bubbles:true}));r.dispatchEvent(new Event("change",{bubbles:true}));}};
+  f.addEventListener("keydown",ev=>{ev.stopPropagation();if(ev.key==="Enter"){ev.preventDefault();end(true);}else if(ev.key==="Escape"){ev.preventDefault();end(false);}});
+  f.addEventListener("blur",()=>end(true));
  });
  Pn.addEventListener("click",e=>{
   const b=e.target.closest("[data-c]");if(!b||b.disabled)return;const k=b.dataset.c,v=b.dataset.v;
