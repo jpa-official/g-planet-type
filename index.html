@@ -513,7 +513,7 @@ function tCompose(Sx,Wd,Ht,opt={}){
   let ry=0;rows.forEach(row=>{const rx=(maxW-row.w)*al;row.forEach(it=>{it.x+=rx;it.y=ry+row.h-100*it.sz;});ry+=row.h+gapY;});
  }
  tLast={maxW:Math.max(1,maxW),totalH};
- let size=word.size;if(opt.fit)size=clamp(Math.min((Wd*.8)/Math.max(1,maxW),(Ht*.6)/totalH),.1,6);
+ let size=word.size;if(opt.fit)size=clamp(Math.min((Wd*.8)/Math.max(1,maxW),(Ht*.6)/totalH),.02,6);
  const ox=Wd/2-maxW*size/2,oy=Ht/2-totalH*size/2+(opt.fit?0:word.vy);
  let g="";
  rows.forEach(row=>row.forEach(it=>{
@@ -594,7 +594,7 @@ function tRender(){
  svg.setAttribute("viewBox",`0 0 ${N1(r.width)} ${N1(r.height)}`);
  svg.innerHTML=tCompose(tState,r.width,r.height,{interactive:true,sel:tSel,sid:"m"});
 }
-function tFitSize(W,H){tState.word.size=Math.round(clamp(Math.min((W-180)/tLast.maxW,(H-220)/tLast.totalH),.15,5)*100)/100;tState.word.vy=0;}
+function tFitSize(W,H){tState.word.size=Math.round(clamp(Math.min((W-180)/tLast.maxW,(H-220)/tLast.totalH),.02,5)*100)/100;tState.word.vy=0;}
 function tChanged(structural){tRender();if(structural)tRenderPanel();tHist.push();autosave();}
 function tLetterIdx(){const o=[];for(let i=0;i<tState.text.length;i++)if(tState.letters[i]&&tState.text[i]!==" ")o.push(i);return o;}
 function tElements(ch,st){const base=tEntry(ch,st)[1];return[...base.map((p,k)=>({g:p.g,k,base:true,hide:!!(st.tweaks["b"+k]||{}).hide})),...st.extra.map((e,k)=>({g:e.g,k:base.length+k,base:false}))];}
@@ -612,16 +612,16 @@ function tWordPanel(){
  const vers=tState.versions.map(v=>`<div class="ver"><span>${esc(v.name)} · ${dateLabel(v.date)}</span><button data-c="v.load" data-v="${v.id}">Load</button><button data-c="v.cmp" data-v="${v.id}" aria-pressed="${tCmp.has(v.id)}">Compare</button><button data-c="v.del" data-v="${v.id}" aria-label="Delete version">✕</button></div>`).join("");
  /* EN = letters, numbers, &, icons, arrows (G-FONT / Satoshi / Swiss 721). KR = Korean (Pretendard). Each has its own size, weight and letter spacing. */
  return `<div class="h2row"><h2>EN</h2><p class="sub">Satoshi · Swiss 721 · G-Font · Icons</p></div>`
- +(w.box?"":slider("w.enSize","Font size",.3,2,.01,w.enSize??1,f2))
+ +(w.box?"":slider("w.enSize","Font size",.05,2,.01,w.enSize??1,f2))
  +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants · numbers)",cols:3})
  +(w.box?"":slider("w.tracking","Letter spacing",-80,160,1,w.tracking))
  +slider("w.dot","Vowel dot size",.5,1.6,.01,w.dot,f2)
  +`<div class="block"><div class="h2row"><h2>KR</h2><p class="sub">Pretendard</p></div>`
- +(w.box?"":slider("w.koSize","Font size",.3,2,.01,w.koSize??1,f2))
+ +(w.box?"":slider("w.koSize","Font size",.05,2,.01,w.koSize??1,f2))
  +toggles("w.koFw",FW,koFw,{label:"Font weight",cols:3})
  +(w.box?"":slider("w.koTracking","Letter spacing",-80,160,1,koTr))
  +`</div><div class="block"><div class="h2row"><h2>Global</h2></div>`
- +slider("w.size","Font size (all)",.15,5,.01,w.size,f2)
+ +slider("w.size","Font size (all)",.02,5,.01,w.size,f2)
  +(w.box?"":slider("w.lineGap","Line spacing (all)",-60,200,1,w.lineGap))
  +slider("w.vy","Top offset",-400,400,1,w.vy)
  +toggles("w.box",[["false","Proportional"],["true","Box 700×700"]],String(!!w.box),{label:"Layout",cols:2})
