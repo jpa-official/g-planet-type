@@ -477,13 +477,15 @@ function tCompose(Sx,Wd,Ht,opt={}){
   /* Box 700×700: every character (space too) gets a square cell as tall as the cap height (100 = 700 units).
      Box gaps in 700 units: boxGap = horizontal gap between boxes side by side (default 100), boxGapY = vertical gap between boxes above / below (default 0).
      Horizontal mode: X = between letters, Y = between rows. Vertical mode: X = between columns, Y = between stacked letters.
-     boxSize = letter height inside the 700 box (700 units, default 700). Letters sit centred in their cell (both ways);
+     boxSize = letter height inside the 700 box (700 units, default 700 = the letter fills the box height). Only boxSize sizes letters here:
+     EN / KR Font size apply to the proportional layout. Korean (Pretendard reaches above the cap line and below the baseline,
+     about 127 units tall) is scaled by 100/127 so a syllable also fits the box at 700. Letters sit centred in their cell (both ways);
      a letter wider than the cell (W) is narrowed to fit, height stays boxSize.
      Letter / line spacing, kern and overlap do not apply. Vertical: cells stack top to bottom, rows become columns. */
   const C=100,ks=Math.min(700,Math.max(50,word.boxSize??700))/700,gx=(word.boxGap??100)/7,gy=(word.boxGapY??0)/7,vert=word.dir==="vertical",n=Math.max(1,...rows.map(r=>r.length)),
    gIn=vert?gy:gx,gOut=vert?gx:gy,span=(k,g)=>k*C+Math.max(0,k-1)*g;
   rows.forEach((row,r)=>{const off=(span(n,gIn)-span(row.length,gIn))*al;
-   row.forEach((it,j)=>{const b=it.b,cx=vert?r*(C+gx):off+j*(C+gx),cy=vert?off+j*(C+gy):r*(C+gy);const z=ks*it.sz;it.ns=z;it.ny=0;it.nested=false;
+   row.forEach((it,j)=>{const b=it.b,cx=vert?r*(C+gx):off+j*(C+gx),cy=vert?off+j*(C+gy):r*(C+gy);const z=ks*(isKo(it.ch)?100/127:1);it.ns=z;it.ny=0;it.nested=false;
     it.sx=b.adv*z>C?C/(b.adv*z):1;it.x=cx+(C-b.adv*z*it.sx)/2;it.y=cy+C/2-50*z;cells.push([cx,cy]);});});
   maxW=vert?span(rows.length,gOut):span(n,gIn);totalH=vert?span(n,gIn):span(rows.length,gOut);
  }else if(word.dir==="vertical"){
@@ -610,12 +612,12 @@ function tWordPanel(){
  const vers=tState.versions.map(v=>`<div class="ver"><span>${esc(v.name)} · ${dateLabel(v.date)}</span><button data-c="v.load" data-v="${v.id}">Load</button><button data-c="v.cmp" data-v="${v.id}" aria-pressed="${tCmp.has(v.id)}">Compare</button><button data-c="v.del" data-v="${v.id}" aria-label="Delete version">✕</button></div>`).join("");
  /* EN = letters, numbers, &, icons, arrows (G-FONT / Satoshi / Swiss 721). KR = Korean (Pretendard). Each has its own size, weight and letter spacing. */
  return `<div class="h2row"><h2>EN</h2><p class="sub">Satoshi · Swiss 721 · G-Font · Icons</p></div>`
- +slider("w.enSize","Font size",.3,2,.01,w.enSize??1,f2)
+ +(w.box?"":slider("w.enSize","Font size",.3,2,.01,w.enSize??1,f2))
  +toggles("w.fw",FW,w.fw,{label:"Font weight (consonants · numbers)",cols:3})
  +(w.box?"":slider("w.tracking","Letter spacing",-80,160,1,w.tracking))
  +slider("w.dot","Vowel dot size",.5,1.6,.01,w.dot,f2)
  +`<div class="block"><div class="h2row"><h2>KR</h2><p class="sub">Pretendard</p></div>`
- +slider("w.koSize","Font size",.3,2,.01,w.koSize??1,f2)
+ +(w.box?"":slider("w.koSize","Font size",.3,2,.01,w.koSize??1,f2))
  +toggles("w.koFw",FW,koFw,{label:"Font weight",cols:3})
  +(w.box?"":slider("w.koTracking","Letter spacing",-80,160,1,koTr))
  +`</div><div class="block"><div class="h2row"><h2>Global</h2></div>`
